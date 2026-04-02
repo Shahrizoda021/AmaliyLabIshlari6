@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mening sahifam</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body {
+      background: url('rasm/fon2.jpg') no-repeat center center fixed;
+      background-size: cover;
+      min-height: 100vh;
+      color: #fff;
+      font-family: 'Segoe UI', sans-serif;
+      padding: 40px 20px;
+    }
+    .profile-wrap{
+      max-width:1100px;
+      margin:0 auto;
+      background: rgba(0,0,0,0.4);
+      border-radius:18px;
+      padding:28px;
+      box-shadow:0 12px 40px rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px);
+    }
+    .profile-img {
+      width: 250px;
+      height: 250px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 5px solid #fff;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+      transition: transform 0.4s ease;
+    }
+    .profile-img:hover { transform: scale(1.05); }
+    .info-box {
+      background: rgba(0,0,0,0.6);
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+    .nav-row{
+      margin-top:20px;
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+    .nav-btn{
+      border-radius:30px;
+      padding:10px 18px;
+      font-weight:600;
+      transition: transform .25s ease, box-shadow .25s ease;
+    }
+    .nav-btn:hover{
+      transform: scale(1.05);
+      box-shadow:0 0 15px rgba(255,255,255,0.7);
+    }
+    .page-title {
+  text-align: center;   /* matnni gorizontal o‘rtaga qo‘yadi */
+  margin-bottom: 30px;  /* pastga biroz bo‘sh joy */
+  font-weight: bold;    /* qalin yozuv */
+  color: #fff;          /* oq rang */
+  text-shadow: 2px 2px 6px rgba(0,0,0,0.6); /* fon ustida chiroyli ko‘rinishi uchun soyali effekt */
+    }
+    .section{ display:none; }
+    .lab-item{
+      background: rgba(255,255,255,0.1);
+      padding:12px;
+      border-radius:10px;
+      margin-bottom:10px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .lab-item:hover{ background: rgba(255,255,255,0.2); }
+  </style>
+</head>
+<body>
+
+<h1 class="page-title">Assalom-u aleykum mening sahifamga xush kelibsiz!</h1>
+  <!-- Profil blok -->
+  <div class="profile-wrap">
+    <div class="row g-4 align-items-center">
+      <div class="col-md-4 text-center">
+        <img src="rasm/sh.jpg" alt="Rasm" class="profile-img">
+      </div>
+      <div class="col-md-8">
+        <div class="info-box">
+          <p>Ismim: Shahrizoda</p>
+          <p>Familiyam: Rustamova</p>
+          <p>Sharifim: Farhodovna</p>
+          <p>Guruhim: KIDT 234-guruh</p>
+          <p>Fan: Web texnologiyalar</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Navigatsiya tugmalari tashqarida -->
+  <div class="nav-row">
+    <button class="btn btn-primary nav-btn" onclick="showSection('lab')"><i class="bi bi-journal-text"></i> Laboratoriya ishlari</button>
+    <button class="btn btn-success nav-btn" onclick="showSection('amaliy')"><i class="bi bi-code-slash"></i> Amaliy mashg‘ulotlar</button>
+    <button class="btn btn-warning nav-btn" onclick="showSection('men')"><i class="bi bi-person-circle"></i> Mening sahifam</button>
+    <button class="btn btn-dark nav-btn" onclick="showSection('github')"><i class="bi bi-github"></i> GitHub</button>
+  </div>
+  <!-- Bo‘limlar -->
+  <div id="lab" class="section container mt-5">
+    <h2>Laboratoriya ishlari</h2>
+    <div id="lab-list"></div>
+    <button class="btn btn-secondary mt-3" onclick="goBack()">⬅ Orqaga</button>
+  </div>
+
+  <div id="amaliy" class="section container mt-5">
+    <h2>Amaliy mashg‘ulotlar</h2>
+    <p>Bu yerda amaliy mashg‘ulotlarim bo‘ladi...</p>
+    <button class="btn btn-secondary mt-3" onclick="goBack()">⬅ Orqaga</button>
+  </div>
+
+  <div id="men" class="section container mt-5">
+    <h2>Mening sahifam</h2>
+    <p>Bu bo‘limda shaxsiy ma’lumotlarim va biografiyam bo‘ladi...</p>
+    <button class="btn btn-secondary mt-3" onclick="goBack()">⬅ Orqaga</button>
+  </div>
+
+  <div id="github" class="section container mt-5">
+    <h2>GitHub</h2>
+    <a href="https://github.com/Shahrizoda021/LaboratoriyaIshlari.git" target="_blank" class="btn btn-dark">
+      <i class="bi bi-github"></i> Bu yerda mening GitHub sahifam joylashgan. 
+    </a>
+    <button class="btn btn-secondary mt-3" onclick="goBack()">⬅ Orqaga</button>
+  </div>
+
+  <script>
+  // Har bir laboratoriya uchun alohida ma'lumotlar
+  const labs = [
+    {id:1, title:"Laboratoriya ishi №1", file:"lab1.pdf", date:"2026-01-30", desc:"AJAX so‘rovlari yuborish va javobni ishlash"},
+    {id:2, title:"Laboratoriya ishi №2", file:"lab2.pdf", date:"2026-02-06", desc:"PHP da oddiy skript yozish va forma ma’lumotlarini qabul qilish"},
+    {id:3, title:"Laboratoriya ishi №3", file:"lab3.pdf", date:"2026-02-13", desc:"PHP massivlar va funksiyalar bilan ishlash"},
+    {id:4, title:"Laboratoriya ishi №4", file:"lab4.pdf", date:"2026-02-20", desc:"PHP orqali MySQL ma’lumotlar bazasiga ulanish"},
+    {id:5, title:"Laboratoriya ishi №5", file:"lab5.pdf", date:"2026-02-27", desc:"MySQL da jadval yaratish va so‘rov yuborish"},
+    {id:6, title:"Laboratoriya ishi №6", file:"lab6.pdf", date:"2026-03-06", desc:"PHP orqali CRUD (create, read, update, delete) amallar"},
+    {id:7, title:"Laboratoriya ishi №7", file:"lab7.pdf", date:"2026-03-13", desc:"Sessiya va cookie’lar bilan ishlash (PHP)"},
+    {id:8, title:"Laboratoriya ishi №8", file:"lab8.pdf", date:"2026-03-20", desc:"PHP orqali fayl yuklash va saqlash moduli"},
+    {id:9, title:"Laboratoriya ishi №9", file:"lab9.pdf", date:"2026-03-25", desc:"Captcha yaratish va formaga integratsiya qilish"},
+    {id:10, title:"Laboratoriya ishi №10", file:"lab10.pdf", date:"2026-03-30", desc:"Bootstrap yordamida adaptiv sahifa yaratish"},
+    {id:11, title:"Laboratoriya ishi №11", file:"lab11.pdf", date:"2026-04-05", desc:"WordPress CMS yordamida oddiy sayt yaratish"},
+    {id:12, title:"Laboratoriya ishi №12", file:"lab12.pdf", date:"2026-04-10", desc:"Laravel bilan CRUD amaliyoti"},
+    {id:13, title:"Laboratoriya ishi №13", file:"lab13.pdf", date:"2026-04-15", desc:"REST API xizmat yaratish va so‘rov yuborish (PHP)"},
+    {id:14, title:"Laboratoriya ishi №14", file:"lab14.pdf", date:"2026-04-20", desc:"Progressive Web App (PWA) asoslari: oddiy PWA yaratish"},
+    {id:15, title:"Laboratoriya ishi №15", file:"lab15.pdf", date:"2026-04-25", desc:"Websocket orqali oddiy real vaqt chat ilovasi yaratish"},
+  ];
+
+  function renderLabs(){
+    const container = document.getElementById('lab-list');
+    container.innerHTML='';
+    labs.forEach(l=>{
+      const div=document.createElement('div');
+      div.className='lab-item';
+      div.innerHTML=`
+        <div>
+          <strong>${l.title}</strong><br>
+          Sanasi: ${l.date} <br>
+          Mavzu: ${l.desc}
+        </div>
+        <a href="rasm/${l.file}" target="_blank" class="btn btn-sm btn-light">
+          <i class="bi bi-file-earmark-pdf"></i> Fayl
+        </a>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function showSection(id){
+    document.querySelectorAll('.section').forEach(sec=>sec.style.display='none');
+    const sec=document.getElementById(id);
+    if(sec){
+      sec.style.display='block';
+      if(id==='lab'){ renderLabs(); }
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+  }
+  function goBack(){
+    document.querySelectorAll('.section').forEach(sec=>sec.style.display='none');
+  }
+</script>
+
+</body>
+</html>

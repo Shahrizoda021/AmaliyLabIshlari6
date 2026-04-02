@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Login va Registratsiya — CAPTCHA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+      :root{ --accent:#0d6efd; --success:#198754; --danger:#d9534f }
+      body { background: linear-gradient(180deg,#f4f7fb 0%, #eef4fb 100%); font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial }
+      .card-centered { max-width:520px; margin:36px auto; border-radius:12px; overflow:hidden }
+      .card-centered .card-header{ background: linear-gradient(90deg,var(--accent), #0b5ed7); color:#fff }
+      .captcha { cursor:pointer; border-radius:10px; display:block; margin-bottom:8px; transition: transform .18s ease, box-shadow .18s ease }
+      .captcha:hover{ transform: translateY(-3px) scale(1.02); box-shadow: 0 8px 20px rgba(13,110,253,.12) }
+      .form-text.hint { font-size:13px; color:#6c757d }
+      .error { color:var(--danger); margin-top:8px }
+      .success { color:var(--success) }
+      .form-control:focus{ box-shadow: 0 6px 18px rgba(13,110,253,.12); border-color: var(--accent) }
+      .btn-primary{ transition: transform .08s ease, box-shadow .12s ease }
+      .btn-primary:active{ transform: translateY(1px) }
+      .input-group-text{ background:#fff; border-right:0 }
+      .input-with-icon .form-control{ border-left:0 }
+      /* panel animations */
+      #panelLogin, #panelRegister{ transition: opacity .28s ease, transform .28s ease }
+      #panelLogin.show, #panelRegister.show{ opacity:1; transform: translateY(0) }
+      .fade-in{ animation: popIn .32s ease both }
+      @keyframes popIn{ from{ opacity:0; transform: translateY(6px) scale(.995) } to{ opacity:1; transform: translateY(0) scale(1) } }
+    </style>
+  </head>
+  <body>
+    <div class="card card-centered shadow">
+      <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <strong id="cardTitle">Kirish</strong>
+        <div>
+          <button id="btnLogin" class="btn btn-sm btn-light me-1">Login</button>
+          <button id="btnRegister" class="btn btn-sm btn-success">Registratsiya</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <!-- LOGIN -->
+        <div id="panelLogin">
+          <form id="formLogin" novalidate>
+            <div class="mb-3">
+              <label class="form-label">Email</label>
+              <input id="loginEmail" type="email" class="form-control" required placeholder="email@example.com">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Parol</label>
+              <input id="loginPass" type="password" class="form-control" required placeholder="Parol">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Captcha (rasmga bosib yangilang)</label>
+              <canvas id="captchaLogin" class="captcha" width="320" height="80" title="Yangilash uchun bosing"></canvas>
+              <div class="form-text hint">Iltimos faqat 5 ta harfni kiriting.</div>
+            </div>
+            <div class="mb-3">
+              <input id="loginInput" class="form-control" maxlength="5" placeholder="5 harfni kiriting" required oninput="this.value=this.value.replace(/[^A-Za-z]/g,'').toUpperCase();">
+            </div>
+            <button class="btn btn-primary w-100" type="submit">Kirish</button>
+            <div id="loginError" class="error"></div>
+          </form>
+        </div>
+        <!-- REGISTER -->
+        <div id="panelRegister" style="display:none">
+          <form id="formRegister" novalidate>
+            <div class="mb-3">
+              <label class="form-label">Ism</label>
+              <input id="regName" type="text" class="form-control" required placeholder="To'liq ismingiz">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Email</label>
+              <input id="regEmail" type="email" class="form-control" required placeholder="email@example.com">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Parol (kamida 6 belgidan)</label>
+              <input id="regPass" type="password" class="form-control" required placeholder="Parol">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Captcha (rasmga bosib yangilang)</label>
+              <canvas id="captchaReg" class="captcha" width="320" height="80" title="Yangilash uchun bosing"></canvas>
+              <div class="form-text hint">Iltimos faqat 5 ta harfni kiriting.</div>
+            </div>
+            <div class="mb-3">
+              <input id="regInput" class="form-control" maxlength="5" placeholder="5 harfni kiriting" required oninput="this.value=this.value.replace(/[^A-Za-z]/g,'').toUpperCase();">
+            </div>
+            <button class="btn btn-success w-100" type="submit">Ro'yxatdan o'tish</button>
+            <div id="regError" class="error"></div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <script>
+    // Simple multi-user storage (localStorage)
+    const USERS_KEY = 'lab9_users_v1';
+    function loadUsers(){ try{ return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; }catch(e){ return {}; } }
+    function saveUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+    // CAPTCHA generator: {prefix}-{body}, body is 5 letters
+    function randomCaptcha(prefixName){
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // omit I,O
+      let body = '';
+      for(let i=0;i<5;i++) body += letters.charAt(Math.floor(Math.random()*letters.length));
+      const prefix = (prefixName||'Talaba').toString().trim().replace(/[^A-Za-z]/g,'') || 'Talaba';
+      const full = prefix + '-' + body;
+      const color = ['#c0392b','#2980b9','#16a085','#8e44ad','#d35400'][Math.floor(Math.random()*5)];
+      const font = ['Arial','Verdana','Courier New','Georgia','Tahoma'][Math.floor(Math.random()*5)];
+      const bg = ['#fff6f6','#f0f8ff','#f6fff0','#fff9f0','#f7f0ff'][Math.floor(Math.random()*5)];
+      return { full, prefix, body, color, font, bg };
+    }
+    function drawCanvas(id, prefixName){
+      const c = document.getElementById(id);
+      if(!c) return;
+      const info = randomCaptcha(prefixName);
+      const ctx = c.getContext('2d');
+      // draw background
+      ctx.clearRect(0,0,c.width,c.height);
+      ctx.fillStyle = info.bg; ctx.fillRect(0,0,c.width,c.height);
+      // noise
+      for(let i=0;i<7;i++){ ctx.strokeStyle = '#'+Math.floor(Math.random()*16777215).toString(16); ctx.lineWidth = 1+Math.random(); ctx.beginPath(); ctx.moveTo(Math.random()*c.width,Math.random()*c.height); ctx.lineTo(Math.random()*c.width,Math.random()*c.height); ctx.stroke(); }
+      // draw prefix small on left
+      ctx.fillStyle = info.color; ctx.font = '18px '+info.font; ctx.fillText(info.prefix+'-', 12, 34);
+      // draw body centered (make it more visible with stroke and shadow)
+      const body = info.body;
+      const total = body.length * 36;
+      let start = Math.max(24, (c.width - total)/2);
+      for(let i=0;i<body.length;i++){
+        const ch = body.charAt(i);
+        const x = start + i*36 + (Math.random()*8-4);
+        const y = 44 + (Math.random()*16-8);
+        const a = (Math.random()*40-20)*Math.PI/180;
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.rotate(a);
+        // shadow for contrast
+        ctx.shadowColor = 'rgba(0,0,0,0.18)'; ctx.shadowBlur = 2;
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.fillStyle = info.color;
+        ctx.font = (28+Math.floor(Math.random()*8))+'px '+info.font;
+        // stroke then fill for visibility
+        ctx.strokeText(ch,0,0);
+        ctx.fillText(ch,0,0);
+        ctx.restore();
+      }
+      // dots
+      for(let i=0;i<30;i++){ ctx.fillStyle = '#'+Math.floor(Math.random()*16777215).toString(16); ctx.fillRect(Math.random()*c.width, Math.random()*c.height, 1,1); }
+      // store
+      c.dataset.full = info.full; // e.g. Name-ABCDE
+      c.dataset.body = info.body; // ABCDE
+      c.dataset.nfull = info.full.toUpperCase().replace(/[^A-Z0-9]/g,'');
+      c.dataset.nbody = info.body.toUpperCase().replace(/[^A-Z0-9]/g,'');
+      // no test helper in production (keeps captcha secret)
+    }
+    // initial draw
+    drawCanvas('captchaReg'); drawCanvas('captchaLogin');
+    // click handlers to refresh
+    document.getElementById('captchaReg').onclick = ()=> drawCanvas('captchaReg', document.getElementById('regName').value || 'Talaba');
+    document.getElementById('captchaLogin').onclick = ()=>{
+      const users = loadUsers();
+      // if email filled and user exists, use their name, else default
+      const email = document.getElementById('loginEmail').value.trim();
+      const prefix = (users[email] && users[email].name) ? users[email].name : 'Talaba';
+      drawCanvas('captchaLogin', prefix);
+    };
+    // UI toggles
+    const panelLogin = document.getElementById('panelLogin');
+    const panelRegister = document.getElementById('panelRegister');
+    document.getElementById('btnRegister').onclick = ()=>{ panelLogin.style.display='none'; panelRegister.style.display='block'; document.getElementById('cardTitle').innerText='Ro\'yxatdan o\'tish'; };
+    document.getElementById('btnLogin').onclick = ()=>{ panelLogin.style.display='block'; panelRegister.style.display='none'; document.getElementById('cardTitle').innerText='Kirish'; };
+    // helper: normalize input
+    function norm(s){ return (s||'').toString().toUpperCase().replace(/[^A-Z0-9]/g,''); }
+    // REGISTER submit
+    document.getElementById('formRegister').onsubmit = function(e){
+      e.preventDefault(); document.getElementById('regError').innerText = '';
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pass = document.getElementById('regPass').value;
+      const userCaptcha = document.getElementById('regInput').value.trim().toUpperCase().replace(/[^A-Z]/g,'');
+      const c = document.getElementById('captchaReg');
+      const expectedBody = c.dataset.nbody || '';
+      // require 5 letters
+      if(userCaptcha.length !== 5){ document.getElementById('regError').innerText = 'Iltimos faqat 5 ta harfni kiriting.'; return; }
+      if(userCaptcha !== expectedBody){ document.getElementById('regError').innerText = 'Captcha noto\'g\'ri!'; drawCanvas('captchaReg', name||'Talaba'); return; }
+      if(!name){ document.getElementById('regError').innerText = 'Ismingizni kiriting.'; return; }
+      if(!email){ document.getElementById('regError').innerText = 'Email kiriting.'; return; }
+      if(!pass || pass.length<6){ document.getElementById('regError').innerText = 'Parol kamida 6 belgidan bo\'lishi kerak.'; return; }
+      // save user
+      const users = loadUsers();
+      users[email] = { name: name, email: email, password: pass };
+      saveUsers(users);
+      // success
+      document.getElementById('regError').className = 'success';
+      document.getElementById('regError').innerText = 'Registratsiya muvaffaqiyatli! Endi tizimga kiring.';
+      // regenerate captchas so old answers invalid
+      drawCanvas('captchaReg', name);
+      drawCanvas('captchaLogin', name);
+      setTimeout(()=>{
+        document.getElementById('regError').className='error'; document.getElementById('regError').innerText='';
+        document.getElementById('loginEmail').value = email; document.getElementById('loginPass').value = '';
+        panelLogin.style.display='block'; panelRegister.style.display='none'; document.getElementById('cardTitle').innerText='Kirish';
+      },900);
+    };
+    // LOGIN submit
+    document.getElementById('formLogin').onsubmit = function(e){
+      e.preventDefault(); document.getElementById('loginError').innerText = '';
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      let input = document.getElementById('loginInput').value.trim().toUpperCase().replace(/[^A-Z]/g,'');
+      const c = document.getElementById('captchaLogin');
+      const nbody = c.dataset.nbody || '';
+      const nfull = c.dataset.nfull || '';
+      // if not 5, try to extract last5 (user may have typed prefix)
+      if(input.length !==5){ const last = input.slice(-5); if(last.length===5) input = last; }
+      if(input.length !==5){ document.getElementById('loginError').innerText = 'Iltimos faqat 5 ta harfni kiriting.'; return; }
+      // accept body
+      if(input !== nbody && input !== nfull){ document.getElementById('loginError').innerText = 'Captcha noto\'g\'ri!'; drawCanvas('captchaLogin'); return; }
+      // user check
+      const users = loadUsers();
+      if(!users[email]){ document.getElementById('loginError').innerText = 'Bu email bilan ro\'yxatdan o\'tilmagan. Iltimos ro\'yxatdan o\'ting.'; drawCanvas('captchaLogin'); return; }
+      if(users[email].password !== pass){ document.getElementById('loginError').innerText = 'Parol noto\'g\'ri.'; drawCanvas('captchaLogin'); return; }
+      // success: invalidate captcha by regenerating and open welcome
+      drawCanvas('captchaLogin', users[email].name);
+      const w = window.open('', '_blank', 'width=420,height=260');
+      if(w){
+        w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Xush kelibsiz</title></head><body style="font-family:Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;"><div style="text-align:center"><h2>Siz muvaffaqiyatli tizimga kirdingiz!</h2><p>Assalomu alaykum, ${users[email].name}</p></div></body></html>`);
+        w.document.close();
+      } else {
+        alert(`Siz muvaffaqiyatli tizimga kirdingiz, ${users[email].name}`);
+      }
+    };
+    </script>
+  </body>
+</html>
